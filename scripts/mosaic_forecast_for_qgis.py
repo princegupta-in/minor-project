@@ -78,6 +78,13 @@ def main():
     profile_entropy = profile.copy()
     profile_entropy.update(dtype="float32", nodata=-1.0)
 
+    base_2025_path = Path("data/raw/labels/labels_2025.tif")
+    base_2025 = None
+    if base_2025_path.exists():
+        with rasterio.open(base_2025_path) as src_base:
+            base_2025 = src_base.read(1)
+            print("Loaded 2025 ground-truth baseline for forest change attribution.")
+
     for y_idx, year in enumerate(years):
         full_labels = np.full((H, W), fill_value=255, dtype=np.uint8)
         full_entropy = np.full((H, W), fill_value=-1.0, dtype=np.float32)
@@ -104,7 +111,30 @@ def main():
         with rasterio.open(out_ent_tif, "w", **profile_entropy) as dst:
             dst.write(full_entropy, 1)
 
+        # Forest area in km^2
+        valid_px = np.sum((full_labels == 0) | (full_labels == 1))
+        forest_px = np.sum(full_labels == 1)
+        forest_km2 = forest_px * 0.0001
+        forest_pct = (forest_px / valid_px) * 100 if valid_px > 0 else 0
+        print(f"\nYear {year}:")
+        print(f"  [Forecast Area] Forest: {forest_km2:,.2f} km² ({forest_pct:.2f}% of study area)")
         print(f"  [OK] Exported {out_tif.name} and {out_ent_tif.name}")
+
+        # Compute Change Map (2025 -> Year)
+        if base_2025 is not None:
+            change_map = np.full((H, W), fill_value=255, dtype=np.uint8)
+            valid = (full_labels != 255) & (base_2025 != 255)
+            change_map[valid & (base_2025 == 0) & (full_labels == 0)] = 0  # Stable Non-Forest
+            change_map[valid & (base_2025 == 1) & (full_labels == 1)] = 1  # Stable Forest
+            change_map[valid & (base_2025 == 1) & (full_labels == 0)] = 2  # Forest Loss
+            change_map[valid & (base_2025 == 0) & (full_labels == 1)] = 3  # Forest Gain/Regrowth
+
+            out_chg_tif = args.out_dir / f"deoghar_change_2025_to_{year}.tif"
+            with rasterio.open(out_chg_tif, "w", **profile) as dst:
+                dst.write(change_map, 1)
+            loss_km2 = np.sum(change_map == 2) * 0.0001
+            gain_km2 = np.sum(change_map == 3) * 0.0001
+            print(f"  [Change vs 2025] Loss: {loss_km2:,.2f} km² | Gain: {gain_km2:,.2f} km² | Exported {out_chg_tif.name}")
 
     print("\nForecast GeoTIFFs ready! Open in QGIS and apply 'outputs/maps/deoghar_lulc_style.qml'.")
 

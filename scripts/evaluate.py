@@ -12,11 +12,17 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
 
 import numpy as np
 import torch
 import yaml
+
+os.environ.setdefault("MPLCONFIGDIR", str(Path("outputs/.mplcache").resolve()))
+Path("outputs/.mplcache").mkdir(parents=True, exist_ok=True)
+
+import matplotlib.pyplot as plt
 
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -25,9 +31,6 @@ from src.data import LULCSequenceDataset, split_files_block
 from src.models import build_model
 from src.evaluation.metrics import StreamingConfusion, fuzzy_kappa
 from src.visualization.maps import LULC_NAMES
-
-import matplotlib.pyplot as plt
-import seaborn as sns
 
 
 def parse_args():
@@ -82,6 +85,8 @@ def main():
     metrics = cm.compute()
     metrics["fuzzy_kappa_mean"] = float(np.mean(fk_scores))
 
+    class_names = data_cfg.get("class_names") or (["non_forest", "forest"] if n_classes == 2 else LULC_NAMES[:n_classes])
+
     # ── Print summary ──────────────────────────────────────────────────────────
     print(f"\n{'='*55}")
     print(f"  mIoU          : {metrics['miou']:.4f}")
@@ -91,12 +96,12 @@ def main():
     print(f"  Fuzzy Kappa   : {metrics['fuzzy_kappa_mean']:.4f}")
     print(f"{'='*55}")
     print("\nPer-class IoU:")
-    for cls, iou in zip(LULC_NAMES[:n_classes], metrics["iou_per_class"]):
+    for cls, iou in zip(class_names, metrics["iou_per_class"]):
         print(f"  {cls:<16} {iou:.4f}")
 
     # ── Save metrics JSON ──────────────────────────────────────────────────────
     metrics_out = {k: v for k, v in metrics.items() if not isinstance(v, list)}
-    metrics_out["iou_per_class"] = dict(zip(LULC_NAMES[:n_classes], metrics["iou_per_class"]))
+    metrics_out["iou_per_class"] = dict(zip(class_names, metrics["iou_per_class"]))
     with open(args.out / "eval_metrics.json", "w") as f:
         json.dump(metrics_out, f, indent=2)
 
@@ -104,9 +109,18 @@ def main():
     cm_arr = np.array(metrics["confusion"], dtype=np.float64)
     row_sum = cm_arr.sum(axis=1, keepdims=True)
     cm_norm = np.where(row_sum > 0, cm_arr / row_sum, 0.0)
-    fig, ax = plt.subplots(figsize=(9, 8))
-    sns.heatmap(cm_norm, annot=True, fmt=".2f", cmap="Blues",
-                xticklabels=LULC_NAMES[:n_classes], yticklabels=LULC_NAMES[:n_classes], ax=ax)
+    fig, ax = plt.subplots(figsize=(8, 7))
+    cax = ax.imshow(cm_norm, cmap="Blues", vmin=0, vmax=1)
+    fig.colorbar(cax, ax=ax)
+    for i in range(n_classes):
+        for j in range(n_classes):
+            val = cm_norm[i, j]
+            ax.text(j, i, f"{val:.2f}", ha="center", va="center",
+                    color="white" if val > 0.5 else "black", fontsize=14, weight="bold")
+    ax.set_xticks(range(n_classes))
+    ax.set_yticks(range(n_classes))
+    ax.set_xticklabels(class_names, fontsize=11)
+    ax.set_yticklabels(class_names, fontsize=11)
     ax.set_xlabel("Predicted", fontsize=12)
     ax.set_ylabel("Ground Truth", fontsize=12)
     ax.set_title("Normalised Confusion Matrix — Deoghar Test Set", fontsize=13)

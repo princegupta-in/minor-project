@@ -61,14 +61,13 @@ def predict_one(
         ent    = -(prob * torch.log(prob.clamp(min=1e-9))).sum(dim=1)
         return prob.argmax(dim=1).cpu().numpy(), ent.cpu().numpy()
 
-    # MC Dropout
+    # MC Dropout (vectorized batch forward pass for speed)
     model.eval()
     enable_dropout(model)
-    probs = []
-    for _ in range(mc_passes):
-        logits = model(x)
-        probs.append(torch.softmax(logits, dim=1))
-    p   = torch.stack(probs).mean(dim=0)
+    x_batch = x.expand(mc_passes, -1, -1, -1, -1)
+    logits = model(x_batch)
+    probs = torch.softmax(logits, dim=1)
+    p = probs.mean(dim=0, keepdim=True)
     ent = -(p * torch.log(p.clamp(min=1e-9))).sum(dim=1)
     return p.argmax(dim=1).cpu().numpy(), ent.cpu().numpy()
 
