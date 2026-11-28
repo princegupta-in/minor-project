@@ -1,7 +1,7 @@
 """ConvLSTM cell and stacked ConvLSTM / U-Net+ConvLSTM models for
 spatiotemporal forest cover prediction — Deoghar Forest Analysis.
 
-Adapted from ShivekRanjan/bengaluru-lulc-forecast- (Shi et al. 2015).
+Spatiotemporal recurrent neural network architecture (Shi et al. 2015).
 
 Input shape: (B, T, C, H, W)
   B = batch, T = time steps, C = channels (bands + indices + static),

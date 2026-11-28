@@ -1,5 +1,5 @@
 """Lightweight training loop with TensorBoard logging.
-Adapted from ShivekRanjan/bengaluru-lulc-forecast- for the Deoghar project.
+PyTorch training and validation loop with TensorBoard logging and early stopping.
 Adds forest-specific metric (forest_iou) to checkpoint metadata.
 """
 from __future__ import annotations

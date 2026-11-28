@@ -1,6 +1,6 @@
 """Preprocess raw GEE GeoTIFFs into training-ready .npz tiles.
 
-Adapted for Deoghar forest cover analysis:
+Preprocessing pipeline for Deoghar forest cover analysis:
   - 6 LULC classes (forest-focused)
   - EPSG:32645 reference CRS (UTM Zone 45N)
   - Memory-safe windowed streaming: processes tiles without overloading RAM.

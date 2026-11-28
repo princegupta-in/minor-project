@@ -27,6 +27,7 @@ data/processed/
 outputs/checkpoints/
 outputs/runs/
 outputs/predictions/
+outputs/.mplcache/
 *.pt
 *.pth
 *.onnx

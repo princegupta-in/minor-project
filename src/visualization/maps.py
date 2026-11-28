@@ -4,8 +4,7 @@ Includes forest-specific colourmap, before-after comparisons,
 forest loss/gain hotspot maps, uncertainty overlays,
 and NDVI trend plots.
 
-Adapted from ShivekRanjan/bengaluru-lulc-forecast- with a forest-focused
-6-class palette and additional forest-specific helpers.
+Forest-focused color palettes and geospatial visualization helpers.
 """
 from __future__ import annotations
 

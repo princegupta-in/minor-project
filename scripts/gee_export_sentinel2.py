@@ -1,12 +1,12 @@
 """
 Export annual Sentinel-2 L2A median composites for the Deoghar AOI.
 
-Adapted from ShivekRanjan/bengaluru-lulc-forecast- with the following changes:
+Pipeline Configuration:
   - AOI: Deoghar district, Jharkhand
-  - CRS: EPSG:32645  (UTM Zone 45N — correct for Jharkhand)
+  - CRS: EPSG:32645  (UTM Zone 45N — Jharkhand)
   - Added NBR (Normalized Burn Ratio) for forest disturbance detection
-  - Cloud masking tweaked for higher cloud cover tolerance (monsoon region)
-  - Optional bi-seasonal export (Kharif + Rabi windows)
+  - Cloud masking calibrated for monsoon region
+  - Post-monsoon window (Oct-Dec) aligned with FSI acquisition standards
 
 Workflow:
   1. Authenticate once:  earthengine authenticate
